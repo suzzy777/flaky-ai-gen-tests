@@ -55,17 +55,17 @@ FCV adds "don't assume shared state is in its default state; set up what the tes
 
 ## What is left
 
-| # | Who | Task | Waits for | API cost | Time |
+| # | Who | Task | Can start when | API cost | Time |
 |---|---|---|---|---|---|
-| 1 | Hana | Checks on rows 54-182 (91 rows) | - | $0 | 8-10 days |
-| 2 | Devanshi | Dubbo recheck, agent rows 10-12 in all 4 conditions (package ready) | - | $0 | 1-2 days |
-| 3 | Devanshi | 3 ormlite focal methods in A/F/FC/FCV (36 runs) + checks | 2 | about $5 | 3-5 days |
-| 4 | Hana | Non-flaky side: 61 modules x 5 focal methods (package ready): collect, focal step, ChatUniTest + Opus, checks | 1 (same machine) | $140-165 | about 4 weeks |
-| 5 | Devanshi | Agent A on everything Hana covers: rows 54-182 (about 130) + the non-flaky focal methods (about 305), + checks | 4's focal step (for the non-flaky part) | about $70 | 3-4 weeks |
-| 6 | Devanshi | Agent A/F/FC/FCV on the new focal methods that meet the rule (from 1, 4 and 5), 3 runs each, + checks | 1, 4, 5 | $27-45 | 2-3 weeks |
-| 7 | Hana | ChatUniTest + Opus prompt experiment: default, cleanup, cleanup + victim sentence, 3 runs, on the experiment focal methods, + checks | 6's focal methods | $35-50 | 1-2 weeks |
-| 8 | Devanshi | stress-ng (CPU/memory) on all pass-alone Claude test methods (both tools) | as results come in | $0 | to ask (main study: 421 methods) |
-| 9 | Hana | FlakeSync (TD) on all pass-alone Claude test methods (both tools) | as results come in | $0 | to ask (main study: 510 methods) |
+| 1 | Hana | Checks on rows 54-182 (91 rows) | now | $0 | 8-10 days |
+| 2 | Devanshi | Dubbo recheck, agent rows 10-12 in all 4 conditions (package ready) | now | $0 | 1-2 days |
+| 3 | Devanshi | 3 ormlite focal methods in A/F/FC/FCV (36 runs) + checks | after #2 (same machine) | about $5 | 3-5 days |
+| 4 | Hana | Non-flaky side: 61 modules x 5 focal methods (package ready): collect, focal step, ChatUniTest + Opus, checks | after #1 (same machine), or now on another machine | $140-165 | about 4 weeks |
+| 5 | Devanshi | Agent A on everything Hana covers: rows 54-182 (about 130) + the non-flaky focal methods (about 305), + checks | rows 54-182: after #3 (same machine); non-flaky part: also after #4 has picked its focal methods | about $70 | 3-4 weeks |
+| 6 | Devanshi | Agent A/F/FC/FCV on the new focal methods that meet the rule (from 1, 4 and 5), 3 runs each, + checks | after #1, #4 and #5 (they decide which focal methods qualify) | $27-45 | 2-3 weeks |
+| 7 | Hana | ChatUniTest + Opus prompt experiment: default, cleanup, cleanup + victim sentence, 3 runs, on the experiment focal methods, + checks | once #6's focal methods are chosen | $35-50 | 1-2 weeks |
+| 8 | Devanshi | stress-ng (CPU/memory) on all pass-alone Claude test methods (both tools) | now for the finished runs, then after each later item | $0 | to ask (main study: 421 methods) |
+| 9 | Hana | FlakeSync (TD) on all pass-alone Claude test methods (both tools) | now for the finished runs, then after each later item | $0 | to ask (main study: 510 methods) |
 
 **Total still to spend: about $280-335.** Items 1-4 and 6 (the core) are about $175-215.
 
