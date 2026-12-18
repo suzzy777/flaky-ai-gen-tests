@@ -68,7 +68,7 @@ The ID cases come from ChatUniTest (which never sees the developer tests) and ag
 **6. Rows 54-182 (subset of 48 rows, 40 projects): fewer flaky tests, the same kinds of causes.** 10 of 369 methods (2.7%) vs 26 of 257 on the 53. The 3 ID cases (weblogic, typescript-generator) come from focal methods whose original flaky test was ID, as in finding 5. Mercury's original test is also ID, but its generated tests are flaky for a different reason: the test's setUp clears a shared map while a background task started by the constructor still fills it (a timing problem). Not directly comparable with the 53: the subset is the first 2 rows per project, and iDFlakies covered less.
 
 **Open issues in these results:**
-- dubbo `ChangeTelnetHandler` (agent rows 10-12) not checked yet: fix package ready.
+- dubbo `ChangeTelnetHandler` (agent rows 10-12) not checked yet: `dubbo_recheck_package.zip` ready.
 - wildfly victims in the agent conditions: iDFlakies flagged them, od_confirm has no rows for them.
 - condition A's 33 NonDex and 12 rerun flags in marine-api: probably a machine problem during those checks (note under finding 4); to confirm with Devanshi's logs or a rerun.
 - One focal method meets the rule in Devanshi's own results but is not in the agent experiment yet: ormlite `RuntimeExceptionDao#callBatchTasks` (her row 49, a state-setter, missed when the list was made). The experiment's focal methods are picked from the agent's own results only.
@@ -78,33 +78,32 @@ The ID cases come from ChatUniTest (which never sees the developer tests) and ag
 
 | # | Who | Task | Can start when | API cost | Time |
 |---|---|---|---|---|---|
-| 1 | Hana | Checks on the remaining 43 rows of 54-182 (all ormlite; the other 48 are done) | now | $0 | about 4-6 days (one project, one lane) |
-| 2 | Devanshi | Dubbo recheck, agent rows 10-12 in all 4 conditions (package ready) | now | $0 | 1-2 days |
-| 3 | Devanshi | The missed ormlite focal method (`callBatchTasks`, her row 49) in A/F/FC/FCV (12 runs) + checks | after #2 (same machine) | about $2 | 3-5 days |
-| 4 | Hana | Non-flaky side: 61 modules x 5 focal methods (package ready): collect, focal step, ChatUniTest + Opus, checks | after #1 (same machine), or now on another machine | $140-165 | about 4 weeks |
-| 5 | Devanshi | Agent A on everything Hana covers: rows 54-182 (about 130) + the non-flaky focal methods (about 305), + checks | rows 54-182: after #3 (same machine); non-flaky part: also after #4 has picked its focal methods | about $70 | 3-4 weeks |
-| 6 | Devanshi | Agent A/F/FC/FCV on the new focal methods that meet the rule in the agent's own results (#5), 3 runs each, + checks | after #5 (its results decide which focal methods qualify) | $27-45 | 2-3 weeks |
-| 7 | Hana | ChatUniTest + Opus prompt experiment: default, cleanup, cleanup + victim sentence, 3 runs, on the experiment focal methods, + checks | once #6's focal methods are chosen | $35-50 | 1-2 weeks |
-| 8 | Devanshi | stress-ng (CPU/memory) on all pass-alone Claude test methods (both tools) | now for the finished runs, then after each later item | $0 | to ask (main study: 421 methods) |
-| 9 | Hana | FlakeSync (TD) on all pass-alone Claude test methods (both tools) | now for the finished runs, then after each later item | $0 | to ask (main study: 510 methods) |
+| 1 | Hana | Checks on the remaining 43 rows of 54-182 (all ormlite; the other 48 are done), `rest_checks_package.zip` | now | $0 | several days (one project, one lane) |
+| 2 | Devanshi | Dubbo recheck, agent rows 10-12 in all 4 conditions, `dubbo_recheck_package.zip` | now | $0 | 1-2 days |
+| 3 | Devanshi | The missed ormlite focal method (`callBatchTasks`, her row 49) in A/F/FC/FCV (12 runs) + checks (package to build) | after #2 (same machine) | about $2 | 3-5 days |
+| 4 | Hana | Non-flaky side: 61 modules x 5 focal methods: collect, focal step, ChatUniTest + Opus, checks, `nonflaky_expansion_package.zip` | after #1 (same machine), or now on another machine | $140-165 | about 4 weeks |
+| 5 | Devanshi | Agent A on everything Hana covers: rows 54-182 (about 130) + the non-flaky focal methods (about 305), + checks (package to build) | rows 54-182: after #3 (same machine); non-flaky part: also after #4 has picked its focal methods | about $70 | 3-4 weeks |
+| 6 | Devanshi | Agent A/F/FC/FCV on the new focal methods that meet the rule in the agent's own results (#5), 3 runs each, + checks (package to build) | after #5 (its results decide which focal methods qualify) | $27-45 | 2-3 weeks |
+| 7 | Hana | ChatUniTest + Opus prompt experiment: default, cleanup, cleanup + victim sentence, 3 runs, on the experiment focal methods, + checks (package to build) | once #6's focal methods are chosen | $35-50 | 1-2 weeks |
+| 8 | Devanshi | stress-ng (CPU/memory) on all pass-alone Claude test methods (both tools), `claude_tests_bundle.zip` | now for the finished runs, then after each later item | $0 | to ask (main study: 421 methods) |
+| 9 | Hana | FlakeSync (TD) on all pass-alone Claude test methods (both tools), `claude_tests_bundle.zip` | now for the finished runs, then after each later item | $0 | to ask (main study: 510 methods) |
 
 **Total still to spend: about $275-330.** Items 1-6 (everything except the ChatUniTest prompt experiment) are about $240-280; #5 is needed because the agent experiment's focal methods come from the agent's own results.
 
 Time: Hana's machine has the longest chain (1 then 4, about 6 weeks). Devanshi's work can run at the same time on her machine. Items 8 and 9 can be run in batches as results arrive.
 
-## Before the reviews (Dec 22): free or almost free
+## Before the reviews (Dec 22): free tasks
 
-Nothing that costs real money until the reviews are in; they may change what is worth running. One Maven job per machine at a time (stress-ng especially needs the machine to itself).
+Nothing that costs API money until the reviews are in; they may change what is worth running. Only one of these jobs per machine at a time: Maven jobs running side by side can slow each other down or make tests fail, and stress-ng needs the machine to itself.
 
-| Who | Task | Package | Cost | Time |
-|---|---|---|---|---|
-| Hana | Checks on the 43 remaining ormlite rows of 54-182 | small add-on to her ChatUniTest package (to build) | $0 | about 4-6 days |
-| Hana | FlakeSync (TD) on all Claude tests that pass alone (her rows 1-53 and 54-182, Devanshi's 53 and experiment) | test bundle, as for gpt-4o (to build) | $0 | to ask |
-| Hana | Only if she has a second machine: `collect` of the non-flaky package (the projects' own `mvn test`, no API) | `nonflaky_expansion_package.zip` (ready) | $0 | 2-3 days |
-| Devanshi | Send the failure logs of marine-api rows 22-27 (condition A), to settle the 33 NonDex / 12 rerun flags | none | $0 | minutes |
-| Devanshi | Dubbo recheck, rows 10-12 in all 4 conditions | `dubbo_recheck_package.zip` (ready) | $0 | 1-2 days |
-| Devanshi | stress-ng on all Claude tests that pass alone | the same test bundle (to build) | $0 | to ask |
-| Me | Analyses a reviewer may ask for, on existing data: per-project counts, recount with at most 2 rows per project, stratified test (Cochran-Mantel-Haenszel) for gpt-4o flaky vs non-flaky | none | $0 | - |
+| Who | Task | What it is | Package | Cost | Time |
+|---|---|---|---|---|---|
+| Hana | Finish the checks on rows 54-182 | Her checks on rows 54-182 covered 48 rows (at most 2 per project). The other 43 rows that pass alone, all ormlite, are not checked yet. Same checks as before, results in a separate folder, nothing redone | `rest_checks_package.zip` (ready) | $0 | several days |
+| Hana | FlakeSync (TD) on the Claude tests | Her TD tool, as she ran it on the gpt-4o tests, on all 1915 Claude test methods that pass alone (her rows 1-53 and 54-182, Devanshi's 53 and experiment) | `claude_tests_bundle.zip` (ready): the test files and a `tests.csv` saying where each goes, same format as her gpt-4o bundle | $0 | to ask |
+| Hana | Get the non-flaky side started (only on a second machine) | The first, free step of the non-flaky package: for each of the 61 modules, download the project and run its own developer tests (`mvn test`), and keep the list of passing, non-flaky tests. No LLM. The paid focal step that uses this list waits until after the reviews | `nonflaky_expansion_package.zip` (ready), command `bash run.sh collect` | $0 | 2-3 days |
+| Devanshi | Send the marine-api failure logs | The logs of the failing reruns and NonDex runs of condition A, rows 22-27, to see whether the 33 NonDex / 12 rerun flags are a machine problem | none: files from her machine, `checks/out_checks_A/lane*/rerun/rows/out_A_row_02[2-7]/rerun_logs/` and the NonDex logs | $0 | minutes |
+| Devanshi | Dubbo recheck | The experiment's checks for dubbo `ChangeTelnetHandler` (rows 10-12) used the wrong dubbo jars; this runs them again with the right ones, in all 4 conditions | `dubbo_recheck_package.zip` (ready) | $0 | 1-2 days |
+| Devanshi | stress-ng on the Claude tests | Her stress-ng check (CPU and memory load), as she ran it on the gpt-4o tests, on the same 1915 test methods | `claude_tests_bundle.zip` (ready) | $0 | to ask |
 
 After the reviews: the non-flaky focal step and generation ($140-165), agent A on everything (about $70), `callBatchTasks` in the agent experiment (about $2), the new experiment focal methods ($27-45), the ChatUniTest prompt experiment ($35-50).
 
