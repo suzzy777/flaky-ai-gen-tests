@@ -39,18 +39,36 @@ Opus tests exercise the real behaviour (e.g. parse real sentences), so they need
 | Agent A + Opus, the 53 | 43 files, 330 methods | 14 (marine-api 12, wildfly 2) | 15 (eco-schema-catalog 10, commons-lang 3, fury 1, dubbo 1) | 1 (elastic-job GsonFactory) | 0 | 0 |
 | ChatUniTest + gpt-4o, the 53 (main study) | 23 files pass alone | 0 | 0 | 0 | 0 | 3 of 18 |
 
-**4. The victim sentence works.** Agent conditions, victim runs out of 9 (marine-api 6, wikidata 3):
+**4. The victim sentence works.** Agent experiment: 10 focal methods (picked from Devanshi's run on the 53 by the rule) x 3 runs x 4 conditions = 120 runs, all generated, $18.
 
-| A | F | FC | FCV |
-|---|---|---|---|
-| 6 | 4 | 3 | **0** |
+| Condition | Prompt | Polluters | Victim runs (of 9: marine-api 6, wikidata 3) | Victim methods | NonDex | Rerun flaky | NIO |
+|---|---|---|---|---|---|---|---|
+| A | generate a test | 0 | 6 (marine-api 4, wikidata 2) | 28 | 33 (all marine-api)* | 12 (all marine-api)* | 1 (GsonFactory) |
+| F | + read the existing tests first | 0 | 4 (marine-api) | 26 | 0 | 0 | 3 (GsonFactory) |
+| FC | + restore shared state in @After | 0 | 3 (marine-api) | 14 | 0 | 0 | 0 |
+| FCV | + don't assume shared state is clean | 0 | **0** | 0 | 0 | 0 | 0 |
 
-FCV adds "don't assume shared state is in its default state; set up what the test needs in @Before".
+FCV adds "don't assume shared state is in its default state; set up what the test needs in @Before". All victims fail after the same developer polluter in marine-api (`SentenceFactoryTest#testRegisterParserWithAlternativeBeginChar`) or wikidata. Not covered yet: dubbo `ChangeTelnetHandler` (rows 10-12, recheck package ready) and the wildfly victims (flagged by iDFlakies, not confirmed).
+
+\* Probably not real flakiness. The 33 and the 12 are in the same 6 marine-api files (condition A, rows 22-27), and the 12 are among the 33. The 12 fail even when each method runs completely alone in a fresh JVM (e.g. `AISMessageFactory_create_0_0_Test#testConstructorThrows`: 63 passed, 6 failed, 31 Maven errors out of 100), so neither test order nor hash order can explain them. All 43 rerun failures of condition A are in these 6 files, and in F, FC and FCV the marine-api files passed every rerun with no Maven errors. The test code has nothing random or time-based. Most likely a problem on the machine while condition A's checks ran (A ran first; Devanshi reported a disk-full episode that caused false failures). To confirm: her failure logs (`checks/out_checks_A/lane*/rerun/rows/out_A_row_02[2-7]/rerun_logs/` and the NonDex logs), or a rerun of NonDex and reruns for these 6 files.
+
+**5. The generated tests have the same flakiness type as the original flaky test.** Every flaky Opus test on the 53 matches the type of the developer flaky test its focal method came from:
+
+| Flaky Opus tests | Projects | Original flaky test was |
+|---|---|---|
+| NonDex (ID): 6 ChatUniTest, 15 agent | eco-schema-catalog, commons-lang, fury, dubbo | ID, every one |
+| OD victims: 19 ChatUniTest, 14 agent | marine-api, wikidata, wildfly | OD, every one |
+| NIO: 1 + 1 | elastic-job GsonFactory | NIO |
+
+The expansion's ID rows (39 modules, from ReproFlake ID tests, 2 per project) will show whether this holds beyond these few projects; their checks are item 1 below.
+
+The ID cases come from ChatUniTest (which never sees the developer tests) and agent condition A (not told to read them), so they are not copied from the developer tests: the method itself depends on HashMap order, and a test that checks its result falls into the same trap the developer's test did. Caveat: in the agent experiment, condition A also had 33 NonDex-flagged methods in marine-api, whose original flaky tests are OD. These look like a machine problem rather than ID flakiness (see the note under finding 4).
 
 **Open issues in these results:**
 - dubbo `ChangeTelnetHandler` (agent rows 10-12) not checked yet: fix package ready.
 - wildfly victims in the agent conditions: iDFlakies flagged them, od_confirm has no rows for them.
-- 3 ormlite focal methods meet the rule but are not in the agent experiment yet (one from Devanshi's own results was missed when the list was made).
+- condition A's 33 NonDex and 12 rerun flags in marine-api: probably a machine problem during those checks (note under finding 4); to confirm with Devanshi's logs or a rerun.
+- One focal method meets the rule in Devanshi's own results but is not in the agent experiment yet: ormlite `RuntimeExceptionDao#callBatchTasks` (her row 49, a state-setter, missed when the list was made). The experiment's focal methods are picked from the agent's own results only.
 - Hana's focal step: 3 of 34 hand-checked focal methods were wrong; they are kept, and the accuracy is reported.
 
 ## What is left
@@ -59,15 +77,15 @@ FCV adds "don't assume shared state is in its default state; set up what the tes
 |---|---|---|---|---|---|
 | 1 | Hana | Checks on rows 54-182 (91 rows) | now | $0 | 8-10 days |
 | 2 | Devanshi | Dubbo recheck, agent rows 10-12 in all 4 conditions (package ready) | now | $0 | 1-2 days |
-| 3 | Devanshi | 3 ormlite focal methods in A/F/FC/FCV (36 runs) + checks | after #2 (same machine) | about $5 | 3-5 days |
+| 3 | Devanshi | The missed ormlite focal method (`callBatchTasks`, her row 49) in A/F/FC/FCV (12 runs) + checks | after #2 (same machine) | about $2 | 3-5 days |
 | 4 | Hana | Non-flaky side: 61 modules x 5 focal methods (package ready): collect, focal step, ChatUniTest + Opus, checks | after #1 (same machine), or now on another machine | $140-165 | about 4 weeks |
 | 5 | Devanshi | Agent A on everything Hana covers: rows 54-182 (about 130) + the non-flaky focal methods (about 305), + checks | rows 54-182: after #3 (same machine); non-flaky part: also after #4 has picked its focal methods | about $70 | 3-4 weeks |
-| 6 | Devanshi | Agent A/F/FC/FCV on the new focal methods that meet the rule (from 1, 4 and 5), 3 runs each, + checks | after #1, #4 and #5 (they decide which focal methods qualify) | $27-45 | 2-3 weeks |
+| 6 | Devanshi | Agent A/F/FC/FCV on the new focal methods that meet the rule in the agent's own results (#5), 3 runs each, + checks | after #5 (its results decide which focal methods qualify) | $27-45 | 2-3 weeks |
 | 7 | Hana | ChatUniTest + Opus prompt experiment: default, cleanup, cleanup + victim sentence, 3 runs, on the experiment focal methods, + checks | once #6's focal methods are chosen | $35-50 | 1-2 weeks |
 | 8 | Devanshi | stress-ng (CPU/memory) on all pass-alone Claude test methods (both tools) | now for the finished runs, then after each later item | $0 | to ask (main study: 421 methods) |
 | 9 | Hana | FlakeSync (TD) on all pass-alone Claude test methods (both tools) | now for the finished runs, then after each later item | $0 | to ask (main study: 510 methods) |
 
-**Total still to spend: about $280-335.** Items 1-4 and 6 (the core) are about $175-215.
+**Total still to spend: about $275-330.** Items 1-6 (everything except the ChatUniTest prompt experiment) are about $240-280; #5 is needed because the agent experiment's focal methods come from the agent's own results.
 
 Time: Hana's machine has the longest chain (1 then 4, about 6 weeks). Devanshi's work can run at the same time on her machine. Items 8 and 9 can be run in batches as results arrive.
 
@@ -76,3 +94,12 @@ Time: Hana's machine has the longest chain (1 then 4, about 6 weeks). Devanshi's
 - **Non-flaky side, 5 instead of 15 focal methods per module.** With gpt-4o, cutting the 13 main modules from 15 to 5 would leave about 27 checked files and p about 0.06 instead of 0.006 (simulated on the gpt-4o data). For Opus the non-flaky side has 61 modules, so 5 per module gives about 305 focal methods and about 150 checked files, about twice gpt-4o's 78. 5 is also closer to the flaky side's 1-2 per module. Going to 15 later only adds rows.
 - **The non-flaky side's groups stay apart** in all result files (main13 = the main study's 13 modules, exp41 = the expansion, new8 = modules where only Opus passes), so each can be reported on its own.
 - **The main finding changes with the model:** gpt-4o's tests break other tests, Opus's tests get broken by other tests. The prompt conditions fix both: the cleanup sentence for polluters (gpt-4o), the victim sentence for victims (Opus).
+- **Project diversity.** The flaky Opus tests so far come from about 7 projects (OD victims: marine-api, wikidata, wildfly; NonDex: mostly eco-schema-catalog, plus commons-lang, fury, dubbo; NIO: elastic-job GsonFactory). Both tools hit the same projects because they got the same focal methods: the risk is in that code (a singleton or static registry, a HashMap, or a project that already has a developer polluter). The 53 cover 21 projects (ormlite 8, elastic-job 7, camel 7, dubbo 5, wildfly 5, the rest 1-2).
+
+| Expansion, by type | Sampled | After the focal step | Opus rows that pass alone |
+|---|---|---|---|
+| ID | 145, 2 per project, 90 projects | 75, from 55 projects | 39, from 39 modules |
+| OD | 89 (ormlite 78, wildfly 11) | 80 | 45, all ormlite |
+| NIO | 89, all quickcheck | 0 (both LLMs picked JUnit's `testResult`) | 0 |
+
+  The ID part is diverse; OD and NIO are not, because ReproFlake's OD tests are mostly ormlite (86 of 125) and wildfly (21), and its NIO tests are all quickcheck. If reviewers ask, without new runs: report results per type and per project (how many projects have a flaky generated test), recount with at most 2 rows per project (ormlite capped), use a per-project stratified test (Cochran-Mantel-Haenszel) for flaky vs non-flaky, and name the dataset concentration as a threat to validity. With new runs: OD tests from IDoFT (about 60 projects; build work plus about $40).
