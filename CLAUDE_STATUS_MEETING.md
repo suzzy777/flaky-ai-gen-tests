@@ -35,8 +35,8 @@ Opus tests exercise the real behaviour (e.g. parse real sentences), so they need
 
 | | Files checked | OD victims (methods) | NonDex | NIO | Rerun | Polluters |
 |---|---|---|---|---|---|---|
-| ChatUniTest + Opus, the 53 | 36 rows, 257 methods | 19 (marine-api 16, wikidata 3) | 6 | 1 | 0 | 0 |
-| Agent A + Opus, the 53 | 43 files, 330 methods | 14 (marine-api 12, wildfly 2) | 15 | 1 | 0 | 0 |
+| ChatUniTest + Opus, the 53 | 36 rows, 257 methods | 19 (marine-api 16, wikidata 3) | 6 (eco-schema-catalog 6) | 1 (elastic-job GsonFactory) | 0 | 0 |
+| Agent A + Opus, the 53 | 43 files, 330 methods | 14 (marine-api 12, wildfly 2) | 15 (eco-schema-catalog 10, commons-lang 3, fury 1, dubbo 1) | 1 (elastic-job GsonFactory) | 0 | 0 |
 | ChatUniTest + gpt-4o, the 53 (main study) | 23 files pass alone | 0 | 0 | 0 | 0 | 3 of 18 |
 
 **4. The victim sentence works.** Agent conditions, victim runs out of 9 (marine-api 6, wikidata 3):
